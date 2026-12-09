@@ -3972,6 +3972,29 @@ probe "VERSTECKT: der PDF-Eingang lässt den Befund wieder weg" \
       assets/pruefer-ui.js \
       's# .. b.kennung === "PDF-VERSTECKTER-TEXT"; })#; })#'
 
+# ══ SEITENGRENZE: pruefe(name, bytes, opt) (2026-12-10) ══
+probe "SEITENGRENZE: die Option wird ignoriert (immer 10 Seiten)" \
+      assets/pruefer-anhang.js \
+      's|var mit = !!(opt \&\& typeof opt === "object")|var mit = false|'
+probe "SEITENGRENZE: Scan-Seiten hängen wieder an der festen 10" \
+      assets/pruefer-anhang.js \
+      's|var max = o.ocrMax, liste|var max = OCR_SEITEN_MAX, liste|'
+probe "SEITENGRENZE: das Gegenlesen (2E) hängt wieder an der festen 10" \
+      assets/pruefer-anhang.js \
+      's|var GEGEN_SEITEN_MAX = o.gegenMax;|var GEGEN_SEITEN_MAX = 10;|'
+probe "SEITENGRENZE: fortschritt wird nicht mehr gemeldet" \
+      assets/pruefer-anhang.js \
+      's|if (o.fortschritt) try {|if (false) try {|'
+probe "SEITENGRENZE: abbrechen wird überhört" \
+      assets/pruefer-anhang.js \
+      's|if (halt) stand.abgebrochen = true;|halt = false;|'
+probe "SEITENGRENZE: eine Lücke heißt wieder nicht „nicht ganz geprüft“" \
+      assets/pruefer-anhang.js \
+      's|else if (o.mitOpt \&\& stand.nichtGanz) ungeprueft(|else if (false) ungeprueft(|'
+probe "SEITENGRENZE: ein Abbruch gilt als ganz geprüft" \
+      assets/pruefer-anhang.js \
+      's|if (stand.abgebrochen) { stand.nichtGanz = true; stand.bildUngeprueft = true;|if (false) {|'
+
 # ══ HTMLANH: HTML-Anhänge (2026-09-30) ══
 probe "HTMLANH: eine HTML-Datei wird nicht mehr als HTML-Seite erkannt" \
       assets/pruefer-anhang.js \
