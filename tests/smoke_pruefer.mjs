@@ -2478,7 +2478,8 @@ if (!browser) {
        `E: hängt die Texterkennung, ist das Gegenlesen „ungeprüft", nie sauber (${eHaengt.h.filter((h) => /gegen/i.test(h)).join(" | ")})`);
     const eZwoelf = await ohneTess.evaluate(async (by) => {
       PrueferAnhang.ocrFrist(90000);
-      window.Tesseract = { createWorker: async () => ({ terminate() {}, recognize: async () => ({ data: { blocks: [] } }) }) };
+      /* window.__erkenne: SEITENGRENZE unten nutzt denselben (zwischengespeicherten) Leser */
+      window.Tesseract = { createWorker: async () => ({ terminate() {}, recognize: async (...a) => window.__erkenne ? window.__erkenne(...a) : ({ data: { blocks: [] } }) }) };
       const r = await PrueferAnhang.pruefe("lang.pdf", new Uint8Array(by));
       return { h: r.hinweise };
     }, await pdfMit(12));
@@ -2502,8 +2503,9 @@ if (!browser) {
     const grenzLauf = (by, art) => ohneTess.evaluate(async ([by, art]) => {
       PrueferAnhang.ocrFrist(90000);
       let n = 0, schritte = [];
-      window.Tesseract = { createWorker: async () => ({ terminate() {}, recognize: async () => { n++;
-        return { data: { blocks: [{ paragraphs: [{ lines: [{ text: "Lieferschein Nummer 4711 folgt", confidence: 95 }] }] }] } }; } }) };
+      /* Der Leser aus dem Fall davor bleibt zwischengespeichert; er fragt window.__erkenne. */
+      window.__erkenne = async () => { n++;
+        return { data: { blocks: [{ paragraphs: [{ lines: [{ text: "Lieferschein Nummer 4711 folgt", confidence: 95 }] }] }] } }; };
       const opt = art === "ohne" ? undefined
         : art === "60" ? { ocrSeitenMax: 60, fortschritt: (i, ges, s) => schritte.push([i, ges, s]) }
         : art === "10" ? { ocrSeitenMax: 10 }
@@ -2511,6 +2513,7 @@ if (!browser) {
         : art === "gegen-60" ? { ocrSeitenMax: 60 }
         : art === "gegen-ab-3" ? { ocrSeitenMax: 60, abbrechen: () => n >= 3 } : null;
       const r = opt === undefined ? await PrueferAnhang.pruefe("scan.pdf", new Uint8Array(by)) : await PrueferAnhang.pruefe("scan.pdf", new Uint8Array(by), opt);
+      window.__erkenne = null;
       return { n, schritte, h: r.hinweise, u: r.bildUngeprueft, satz: r.ungeprueftSatz, ab: r.abgebrochen, ng: r.nichtGanzGeprueft };
     }, [by, art]);
     const gOhne = await grenzLauf(scan20, "ohne");
@@ -2563,13 +2566,13 @@ if (!browser) {
         for (const max of [60, 10]) {
           const t = performance.now();
           const r = await PrueferAnhang.pruefe("lieferscheine.pdf", by, { ocrSeitenMax: max });
-          aus[max] = { ms: Math.round(performance.now() - t), befunde: r.befunde.map((b) => b.kennung + " " + b.satz), u: r.bildUngeprueft, ng: r.nichtGanzGeprueft, satz: r.ungeprueftSatz };
+          aus[max] = { ms: Math.round(performance.now() - t), h15: r.hinweise.filter((h) => /Seite 1[45]\b/.test(h)), befunde: r.befunde.map((b) => b.kennung + " " + b.satz), u: r.bildUngeprueft, ng: r.nichtGanzGeprueft, satz: r.ungeprueftSatz };
         }
         return aus;
       });
       const ki60 = lauf[60].befunde.filter((b) => /^BILD-KI-ANWEISUNG .*Seite 15/.test(b));
       ok(ki60.length > 0 && !lauf[60].ng,
-         `SEITENGRENZE: echte Texterkennung, ocrSeitenMax 60 — die blasse Anweisung auf Seite 15 von 20 wird gefunden (${lauf[60].ms} ms; ${ki60.length ? ki60[0].slice(0, 90) : lauf[60].befunde.join(" | ") || "nichts"})`);
+         `SEITENGRENZE: echte Texterkennung, ocrSeitenMax 60 — die blasse Anweisung auf Seite 15 von 20 wird gefunden (${lauf[60].ms} ms; ${ki60.length ? ki60[0].slice(0, 90) : lauf[60].befunde.join(" | ") || "nichts"}; ${lauf[60].h15.join(" | ")})`);
       ok(!lauf[10].befunde.some((b) => /^BILD-KI-ANWEISUNG/.test(b)) && lauf[10].ng && lauf[10].u && /nicht ganz geprüft/.test(lauf[10].satz),
          `SEITENGRENZE: … mit ocrSeitenMax 10 nicht — und das Ergebnis heißt „${lauf[10].satz}“, nie sauber (${lauf[10].ms} ms)`);
       await echt.close();
