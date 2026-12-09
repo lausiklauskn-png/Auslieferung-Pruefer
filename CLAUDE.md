@@ -760,8 +760,11 @@ Dokument) oben „PDF nicht ganz geprüft“, nie „kein Befund“.
 - **2E braucht dieselbe Öffnung:** versteckter Text in einer Textebene (weiß auf weiß, winzig) ist genau die
   „versteckte KI-Anweisung“, die Workflow PDF sucht; mit 10 Seiten Gegenlesen wäre Seite 11 eines Textdokuments ungeprüft.
 - **Scan-Seiten bleiben ungeputzt** (ein Durchgang, keine Kontrast-Spreizung — die gibt es nur für Bilder, 2B).
+  ⚠ Gemessen: Grau #8c8c8c auf Weiß wird so gelesen, #a8a8a8 NICHT (die Zeile fehlt). Sehr blasser Text auf
+  Scan-Seiten fällt also durch — benannte Grenze, nicht behoben, weil Spreizung hier ausdrücklich nicht gewollt ist.
 - ⚠ **Benannte Grenzen:** die 60-s-Frist für den Seitentext (pdf.js) gilt weiter für das ganze Dokument;
   `OCR_FRIST` 90 s je Seite. Zeit und Speicher bei vielen Seiten am Tablet nicht gemessen.
 - Proben: `smoke_pruefer` § SEITENGRENZE — Platzhalter-Erkennung (ohne opt 10 von 20 · 60 → 20 · fortschritt 20× ·
   10 → „nicht ganz geprüft“ · abbrechen nach 5 · 2E 12 Seiten · 2E abbrechen) und echte Texterkennung (20-Seiten-Scan,
-  blasse Anweisung Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"`.
+  blasse Anweisung #8c8c8c Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"` (7 Fälle).
+- Cache v54, alle `?v=112`. `pruefer-anhang.js` wird byte-1:1 in Sende-Prüfer u. a. kopiert — dort den Pin nachziehen.
