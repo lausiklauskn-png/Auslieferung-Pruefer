@@ -2597,7 +2597,7 @@ if (!browser) {
         w.onmessage = () => setTimeout(() => { w.terminate(); ok(); }, 200);
       }));
       await new Promise((ok) => setTimeout(ok, 300));
-      ok(fehler.some((t) => /STUMM-Kanal-Probe/.test(t)), "STUMM: die Probe hört console.error aus einem Worker (sonst wäre „keine Fehlerzeile" blind)");
+      ok(fehler.some((t) => /STUMM-Kanal-Probe/.test(t)), "STUMM: die Probe hört console.error aus einem Worker (sonst wäre „keine Fehlerzeile“ blind)");
       const vorher = fehler.length;
       const sr = await stumm.evaluate(async () => {
         const c = document.createElement("canvas"); c.width = 2; c.height = 36;
