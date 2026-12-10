@@ -2584,7 +2584,9 @@ if (!browser) {
     if (fs.existsSync(TESS)) {
       const stumm = await browser.newPage();
       const konsole = [];
-      stumm.on("console", (m) => { if (m.type() === "error") konsole.push(m.text()); });
+      const alleZeilen = [];
+      stumm.on("console", (m) => { alleZeilen.push(m.type() + ": " + m.text().slice(0, 80)); if (m.type() === "error") konsole.push(m.text()); });
+      stumm.on("worker", (w) => { if (typeof w.on === "function") try { w.on("console", (m) => { alleZeilen.push("worker " + m.type() + ": " + m.text().slice(0, 80)); if (m.type() === "error") konsole.push(m.text()); }); } catch (_e) {} });
       await stumm.goto("http://127.0.0.1:8213/auslieferungspruefer.html");
       await stumm.waitForFunction(() => !!window.PrueferAnhang);
       const vorher = konsole.length;
@@ -2601,7 +2603,7 @@ if (!browser) {
       await new Promise((ok) => setTimeout(ok, 300));
       const neu = konsole.slice(vorher).filter((t) => /too small|cannot be recognized|!!/.test(t));
       ok(sr.h.length > 0 && neu.length === 0,
-         `STUMM: ein Bild mit 2 px breiten Streifen wird gelesen, ohne Tesseract-Diagnose als console.error (${sr.h.join(" | ") || "nichts gelesen"}; ${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""})`);
+         `STUMM: ein Bild mit 2 px breiten Streifen wird gelesen, ohne Tesseract-Diagnose als console.error (${sr.h.join(" | ") || "nichts gelesen"}; ${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""}; Konsole: ${alleZeilen.slice(-6).join(" / ")})`);
       await stumm.close();
     }
   }
