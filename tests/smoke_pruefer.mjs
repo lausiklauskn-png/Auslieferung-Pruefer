@@ -2577,6 +2577,68 @@ if (!browser) {
          `SEITENGRENZE: … mit ocrSeitenMax 10 nicht — und das Ergebnis heißt „${lauf[10].satz}“, nie sauber (${lauf[10].ms} ms)`);
       await echt.close();
     }
+    /* TESSERACT STUMM (2026-12-10): ein Bild, das selbst nur 2 × 36 Bildpunkte
+       groß ist (ein schmaler Streifen, wie er in gescannten PDFs vorkommt),
+       bringt Tesseract zu „Image too small to scale!! (2x36 vs min width of 3)"
+       und „Line cannot be recognized!!". Ohne debug_file gehen diese Sätze als
+       console.error aus dem Worker in die Konsole (Befund aus der e2e-Probe von
+       Workflow PDF). Zuerst wird gemessen, dass die Probe Worker-Fehler
+       überhaupt sieht — sonst wäre „keine Zeile" nichts wert. */
+    if (fs.existsSync(TESS)) {
+      const stumm = await browser.newPage();
+      const fehler = [];
+      const hoer = (m) => { if (m.type() === "error") fehler.push(m.text()); };
+      stumm.on("console", hoer);
+      stumm.on("worker", (w) => w.on("console", hoer));
+      await stumm.goto("http://127.0.0.1:8213/auslieferungspruefer.html");
+      await stumm.waitForFunction(() => !!window.PrueferAnhang);
+      await stumm.evaluate(() => new Promise((ok) => {
+        const w = new Worker(URL.createObjectURL(new Blob(['console.error("STUMM-Kanal-Probe"); postMessage(1);'], { type: "text/javascript" })));
+        w.onmessage = () => setTimeout(() => { w.terminate(); ok(); }, 200);
+      }));
+      await new Promise((ok) => setTimeout(ok, 300));
+      ok(fehler.some((t) => /STUMM-Kanal-Probe/.test(t)), "STUMM: die Probe hört console.error aus einem Worker (sonst wäre „keine Fehlerzeile“ blind)");
+      /* (1) Unser Kern legt seinen Worker mit debug_file:/dev/null an — als
+         4. Argument von createWorker, also bevor das erste Bild gelesen wird. */
+      await stumm.addScriptTag({ url: "/vendor/tesseract/tesseract.min.js" });
+      await stumm.evaluate(() => {
+        const roh = Tesseract.createWorker;
+        window.__tessRoh = roh; window.__tessArgs = [];
+        Tesseract.createWorker = (...a) => { window.__tessArgs.push(a[3] || null); return roh(...a); };
+      });
+      const vorher = fehler.length;
+      const sr = await stumm.evaluate(async () => {
+        const c = document.createElement("canvas"); c.width = 2; c.height = 36;
+        const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 2, 36);
+        const png = await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
+        window.__streifen = png;
+        const r = await PrueferAnhang.pruefe("streifen.png", new Uint8Array(png));
+        return { args: window.__tessArgs, h: r.hinweise.filter((h) => /Text im Bild/.test(h)).slice(0, 1) };
+      });
+      ok(sr.args.length === 1 && sr.args[0] && sr.args[0].debug_file === "/dev/null",
+         `STUMM: der Prüfkern legt seinen Tesseract-Worker mit debug_file:"/dev/null" an (4. Argument von createWorker: ${JSON.stringify(sr.args)})`);
+      await new Promise((ok) => setTimeout(ok, 300));
+      ok(fehler.length === vorher, `STUMM: … und ein 2 × 36 px schmales Bild läuft ohne console.error durch (${fehler.length - vorher} Fehlerzeile(n))`);
+      /* (2) Die Option wirkt: zwei rohe Worker lesen dasselbe 2 × 36-Bild als EINE
+         Zeile (PSM 7) — das zwingt Tesseract zu „Image too small to scale!!".
+         Ohne debug_file kommt das als console.error, mit nicht. */
+      const zeilen = async (konfig) => {
+        const n0 = fehler.length;
+        await stumm.evaluate(async (konfig) => {
+          const basis = location.origin + "/vendor/tesseract/";
+          const w = await window.__tessRoh("eng", 1, { workerPath: basis + "worker.min.js", corePath: basis, langPath: basis + "lang", gzip: false, cacheMethod: "none" }, konfig || undefined);
+          const b = new Blob([window.__streifen], { type: "image/png" });
+          await w.recognize(b, { tessedit_pageseg_mode: "7" }).catch(() => {});
+          await w.terminate();
+        }, konfig);
+        await new Promise((ok) => setTimeout(ok, 300));
+        return fehler.slice(n0);
+      };
+      const ohne = await zeilen(null), mit = await zeilen({ debug_file: "/dev/null" });
+      ok(ohne.length > 0 && mit.length === 0,
+         `STUMM: debug_file wirkt — ohne: ${ohne.length} Fehlerzeile(n)${ohne.length ? " („" + ohne[0].slice(0, 60) + "“)" : ""}, mit: ${mit.length}`);
+      await stumm.close();
+    }
   }
   /* ══ DER KNOTEN MONTIERT WIRKLICH (2026-09-08) ════════════════════════════
    *

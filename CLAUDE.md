@@ -768,3 +768,17 @@ Dokument) oben „PDF nicht ganz geprüft“, nie „kein Befund“.
   10 → „nicht ganz geprüft“ · abbrechen nach 5 · 2E 12 Seiten · 2E abbrechen) und echte Texterkennung (20-Seiten-Scan,
   blasse Anweisung #8c8c8c Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"` (7 Fälle), gefahren in einer Kopie (2026-12-10): **7 schlagen an · 0 blind · 0 tote Anker**. `alle.mjs` Rückgabe 0 (184 · 174 · 392 · 9 · 44).
 - Cache v54, alle `?v=112`. `pruefer-anhang.js` wird byte-1:1 in Sende-Prüfer u. a. kopiert — dort den Pin nachziehen.
+
+## 🔇 Tesseract schreibt nicht mehr in die Konsole (2026-12-10)
+
+Befund aus der e2e-Probe von Workflow PDF Basic 1.2.2 („keine Fehler in der Konsole“): Tesseract meldete aus dem Worker
+„Image too small to scale!! (2x36 vs min width of 3)“ und „Line cannot be recognized!!“ als `console.error`. Der Prüfkern
+legt seinen Worker jetzt mit `{ debug_file: "/dev/null" }` als **4. Argument von `createWorker`** an (Konfiguration beim
+Anlegen, also vor dem ersten Bild). Ergebnisse unverändert.
+
+- Probe `smoke_pruefer` § STUMM. (0) Die Probe hört `console.error` aus einem Worker, sonst wäre „keine Zeile“ blind.
+  (1) `createWorker` bekommt `debug_file:"/dev/null"` (mitgeschrieben). (2) Ein 2 × 36 px-Bild läuft ohne `console.error`.
+  (3) Die Option wirkt: zwei rohe Worker lesen das Bild als eine Zeile (PSM 7), ohne Option 4 Fehlerzeilen, mit Option 0.
+- ⚠ Über `pruefe()` (Standard-Seitenaufteilung) löste hier kein Bild die Meldung aus, auch nicht 2 × 36 px oder Striche
+  in der Textzeile. Deshalb misst (3) die Wirkung am rohen Worker, nicht über den Prüfkern.
+- Gegenrichtung in einer Kopie, Option entfernt: (1) wird rot, sonst alles grün. Cache v55, alle `?v=113`.
