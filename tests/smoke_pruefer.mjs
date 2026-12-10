@@ -2577,6 +2577,33 @@ if (!browser) {
          `SEITENGRENZE: … mit ocrSeitenMax 10 nicht — und das Ergebnis heißt „${lauf[10].satz}“, nie sauber (${lauf[10].ms} ms)`);
       await echt.close();
     }
+    /* TESSERACT STUMM (2026-12-10): ein schmaler Streifen (2 px breit) im Bild
+       bringt Tesseract zu Diagnosesätzen („Image too small to scale!!"). Ohne
+       debug_file gehen sie als console.error in die Konsole der Seite (Befund
+       aus der e2e-Probe von Workflow PDF). Gelesen wird trotzdem. */
+    if (fs.existsSync(TESS)) {
+      const stumm = await browser.newPage();
+      const konsole = [];
+      stumm.on("console", (m) => { if (m.type() === "error") konsole.push(m.text()); });
+      await stumm.goto("http://127.0.0.1:8213/auslieferungspruefer.html");
+      await stumm.waitForFunction(() => !!window.PrueferAnhang);
+      const vorher = konsole.length;
+      const sr = await stumm.evaluate(async () => {
+        const c = document.createElement("canvas"); c.width = 600; c.height = 240;
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = "#000"; g.font = "32px sans-serif"; g.fillText("Lieferschein Nummer 4711", 40, 70);
+        for (let x = 40; x < 560; x += 12) g.fillRect(x, 120, 2, 36);   // viele 2 px breite Streifen
+        g.fillRect(300, 190, 2, 36);
+        const png = await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
+        const r = await PrueferAnhang.pruefe("streifen.png", new Uint8Array(png));
+        return { h: r.hinweise.filter((h) => /Text im Bild gelesen/.test(h)) };
+      });
+      await new Promise((ok) => setTimeout(ok, 300));
+      const neu = konsole.slice(vorher).filter((t) => /too small|cannot be recognized|!!/.test(t));
+      ok(sr.h.length > 0 && neu.length === 0,
+         `STUMM: ein Bild mit 2 px breiten Streifen wird gelesen, ohne Tesseract-Diagnose als console.error (${sr.h.join(" | ") || "nichts gelesen"}; ${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""})`);
+      await stumm.close();
+    }
   }
   /* ══ DER KNOTEN MONTIERT WIRKLICH (2026-09-08) ════════════════════════════
    *
