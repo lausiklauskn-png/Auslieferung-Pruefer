@@ -2577,38 +2577,39 @@ if (!browser) {
          `SEITENGRENZE: … mit ocrSeitenMax 10 nicht — und das Ergebnis heißt „${lauf[10].satz}“, nie sauber (${lauf[10].ms} ms)`);
       await echt.close();
     }
-    /* TESSERACT STUMM (2026-12-10): ein schmaler Streifen (2 px breit) im Bild
-       bringt Tesseract zu Diagnosesätzen („Image too small to scale!!"). Ohne
-       debug_file gehen sie als console.error in die Konsole der Seite (Befund
-       aus der e2e-Probe von Workflow PDF). Gelesen wird trotzdem. */
+    /* TESSERACT STUMM (2026-12-10): ein Bild, das selbst nur 2 × 36 Bildpunkte
+       groß ist (ein schmaler Streifen, wie er in gescannten PDFs vorkommt),
+       bringt Tesseract zu „Image too small to scale!! (2x36 vs min width of 3)"
+       und „Line cannot be recognized!!". Ohne debug_file gehen diese Sätze als
+       console.error aus dem Worker in die Konsole (Befund aus der e2e-Probe von
+       Workflow PDF). Zuerst wird gemessen, dass die Probe Worker-Fehler
+       überhaupt sieht — sonst wäre „keine Zeile" nichts wert. */
     if (fs.existsSync(TESS)) {
       const stumm = await browser.newPage();
-      const konsole = [];
-      const alleZeilen = [];
-      stumm.on("console", (m) => { alleZeilen.push(m.type() + ": " + m.text().slice(0, 80)); if (m.type() === "error") konsole.push(m.text()); });
-      stumm.on("worker", (w) => { if (typeof w.on === "function") try { w.on("console", (m) => { alleZeilen.push("worker " + m.type() + ": " + m.text().slice(0, 80)); if (m.type() === "error") konsole.push(m.text()); }); } catch (_e) {} });
+      const fehler = [];
+      const hoer = (m) => { if (m.type() === "error") fehler.push(m.text()); };
+      stumm.on("console", hoer);
+      stumm.on("worker", (w) => w.on("console", hoer));
       await stumm.goto("http://127.0.0.1:8213/auslieferungspruefer.html");
       await stumm.waitForFunction(() => !!window.PrueferAnhang);
-      const vorher = konsole.length;
+      await stumm.evaluate(() => new Promise((ok) => {
+        const w = new Worker(URL.createObjectURL(new Blob(['console.error("STUMM-Kanal-Probe"); postMessage(1);'], { type: "text/javascript" })));
+        w.onmessage = () => setTimeout(() => { w.terminate(); ok(); }, 200);
+      }));
+      await new Promise((ok) => setTimeout(ok, 300));
+      ok(fehler.some((t) => /STUMM-Kanal-Probe/.test(t)), "STUMM: die Probe hört console.error aus einem Worker (sonst wäre „keine Fehlerzeile" blind)");
+      const vorher = fehler.length;
       const sr = await stumm.evaluate(async () => {
-        const c = document.createElement("canvas"); c.width = 600; c.height = 240;
-        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-        /* Je Zeile Wörter, dazwischen ein 2 px breiter, zeilenhoher Strich — den
-           liest Tesseract als eigenes „Wort" und meldet „Image too small to scale". */
-        g.fillStyle = "#000"; g.font = "32px sans-serif";
-        for (const [y, w1, w2] of [[60, "Lieferschein", "Nummer 4711"], [130, "Ware", "geliefert heute"], [200, "Musterfirma", "Beispiel"]]) {
-          g.fillText(w1, 40, y); const x = 40 + g.measureText(w1).width + 18;
-          g.fillRect(x, y - 30, 2, 36); g.fillRect(x + 14, y - 30, 1, 36);
-          g.fillText(w2, x + 34, y);
-        }
+        const c = document.createElement("canvas"); c.width = 2; c.height = 36;
+        const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 2, 36);
         const png = await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
         const r = await PrueferAnhang.pruefe("streifen.png", new Uint8Array(png));
-        return { h: r.hinweise.filter((h) => /Text im Bild gelesen/.test(h)) };
+        return { u: r.bildUngeprueft, h: r.hinweise.filter((h) => /Text im Bild/.test(h)).slice(0, 2) };
       });
-      await new Promise((ok) => setTimeout(ok, 300));
-      const neu = konsole.slice(vorher).filter((t) => /too small|cannot be recognized|!!/.test(t));
-      ok(sr.h.length > 0 && neu.length === 0,
-         `STUMM: ein Bild mit 2 px breiten Streifen wird gelesen, ohne Tesseract-Diagnose als console.error (${sr.h.join(" | ") || "nichts gelesen"}; ${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""}; Konsole: ${alleZeilen.slice(-6).join(" / ")})`);
+      await new Promise((ok) => setTimeout(ok, 500));
+      const neu = fehler.slice(vorher);
+      ok(neu.length === 0 && sr.h.length > 0,
+         `STUMM: ein 2 × 36 px schmales Bild läuft durch die Texterkennung ohne console.error (${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""}; ${sr.h.join(" | ")})`);
       await stumm.close();
     }
   }
