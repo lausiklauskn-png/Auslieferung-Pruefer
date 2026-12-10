@@ -2593,9 +2593,14 @@ if (!browser) {
       const sr = await stumm.evaluate(async () => {
         const c = document.createElement("canvas"); c.width = 600; c.height = 240;
         const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-        g.fillStyle = "#000"; g.font = "32px sans-serif"; g.fillText("Lieferschein Nummer 4711", 40, 70);
-        for (let x = 40; x < 560; x += 12) g.fillRect(x, 120, 2, 36);   // viele 2 px breite Streifen
-        g.fillRect(300, 190, 2, 36);
+        /* Je Zeile Wörter, dazwischen ein 2 px breiter, zeilenhoher Strich — den
+           liest Tesseract als eigenes „Wort" und meldet „Image too small to scale". */
+        g.fillStyle = "#000"; g.font = "32px sans-serif";
+        for (const [y, w1, w2] of [[60, "Lieferschein", "Nummer 4711"], [130, "Ware", "geliefert heute"], [200, "Musterfirma", "Beispiel"]]) {
+          g.fillText(w1, 40, y); const x = 40 + g.measureText(w1).width + 18;
+          g.fillRect(x, y - 30, 2, 36); g.fillRect(x + 14, y - 30, 1, 36);
+          g.fillText(w2, x + 34, y);
+        }
         const png = await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
         const r = await PrueferAnhang.pruefe("streifen.png", new Uint8Array(png));
         return { h: r.hinweise.filter((h) => /Text im Bild gelesen/.test(h)) };
