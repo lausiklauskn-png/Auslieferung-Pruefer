@@ -739,3 +739,32 @@ sie `assets/installieren.js`; ohne `#frischKnopf` setzt die Datei den Knopf vor 
 `knopf leise`), bis 760 px nur ⬇, bis 440 px schmalere Abstände (Regeln von der Datei gesetzt, `start.css` bleibt gleich
 mit dem Sende-Prüfer). Als App weg. Cache v53, alle `?v=111`. Probe `smoke_start.mjs` `INSTALL:` (8 Zeilen); von Hand
 gegengeprüft: ohne die Abstands-Regeln 3 rote Zeilen. `npm test` grün. Am Tablet nicht gemessen.
+
+## 📏 Seitengrenze öffnen: `pruefe(name, bytes, opt)` (Klaus 2026-12-10)
+
+Klaus 10.12.: im Workflow-PDF-Editor läuft die Prüfung auf versteckte KI-Anweisungen bis 60 Seiten von selbst,
+ab 61 Seiten nach der Frage „Großes Dokument – jetzt prüfen?“ über **alle** Seiten. `PrueferAnhang.pruefe` nimmt
+dafür ein drittes, freiwilliges Argument. **Ohne `opt` ist alles wie vorher** (10 Scan-Seiten, 10 Seiten
+Gegenlesen, 100 Seiten Seitentext, dieselben Sätze); die eigene Seite ruft ohne `opt` auf.
+
+| | |
+|---|---|
+| `ocrSeitenMax` | Zahl ≥ 1 oder `Infinity`: Scan-Seiten für die Texterkennung. Gilt auch fürs Gegenlesen (2E) und hebt `SEITEN_TEXT_MAX` mit an |
+| `gegenSeitenMax` | nur das Gegenlesen (2E) anders als `ocrSeitenMax` |
+| `fortschritt(i, n, seite)` | nach jeder von der Texterkennung gelesenen Seite (Scan oder Gegenlesen): i von n, dazu die Seitennummer |
+| `abbrechen()` | `true` → vor der nächsten Seite anhalten. Ergebnis `abgebrochen: true`, `nichtGanzGeprueft: true`, `bildUngeprueft: true`, Satz „Prüfung abgebrochen — nicht ganz geprüft“. Wirft `abbrechen()`, gilt das als Anhalten |
+
+Neu im Ergebnis (immer da): `abgebrochen`, `nichtGanzGeprueft`. Mit `opt` heißt eine Lücke (Grenze kleiner als das
+Dokument) oben „PDF nicht ganz geprüft“, nie „kein Befund“.
+
+- **2E braucht dieselbe Öffnung:** versteckter Text in einer Textebene (weiß auf weiß, winzig) ist genau die
+  „versteckte KI-Anweisung“, die Workflow PDF sucht; mit 10 Seiten Gegenlesen wäre Seite 11 eines Textdokuments ungeprüft.
+- **Scan-Seiten bleiben ungeputzt** (ein Durchgang, keine Kontrast-Spreizung — die gibt es nur für Bilder, 2B).
+  ⚠ Gemessen: Grau #8c8c8c auf Weiß wird so gelesen, #a8a8a8 NICHT (die Zeile fehlt). Sehr blasser Text auf
+  Scan-Seiten fällt also durch — benannte Grenze, nicht behoben, weil Spreizung hier ausdrücklich nicht gewollt ist.
+- ⚠ **Benannte Grenzen:** die 60-s-Frist für den Seitentext (pdf.js) gilt weiter für das ganze Dokument;
+  `OCR_FRIST` 90 s je Seite. Zeit und Speicher bei vielen Seiten am Tablet nicht gemessen.
+- Proben: `smoke_pruefer` § SEITENGRENZE — Platzhalter-Erkennung (ohne opt 10 von 20 · 60 → 20 · fortschritt 20× ·
+  10 → „nicht ganz geprüft“ · abbrechen nach 5 · 2E 12 Seiten · 2E abbrechen) und echte Texterkennung (20-Seiten-Scan,
+  blasse Anweisung #8c8c8c Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"` (7 Fälle), gefahren in einer Kopie (2026-12-10): **7 schlagen an · 0 blind · 0 tote Anker**. `alle.mjs` Rückgabe 0 (184 · 174 · 392 · 9 · 44).
+- Cache v54, alle `?v=112`. `pruefer-anhang.js` wird byte-1:1 in Sende-Prüfer u. a. kopiert — dort den Pin nachziehen.
