@@ -766,5 +766,5 @@ Dokument) oben „PDF nicht ganz geprüft“, nie „kein Befund“.
   `OCR_FRIST` 90 s je Seite. Zeit und Speicher bei vielen Seiten am Tablet nicht gemessen.
 - Proben: `smoke_pruefer` § SEITENGRENZE — Platzhalter-Erkennung (ohne opt 10 von 20 · 60 → 20 · fortschritt 20× ·
   10 → „nicht ganz geprüft“ · abbrechen nach 5 · 2E 12 Seiten · 2E abbrechen) und echte Texterkennung (20-Seiten-Scan,
-  blasse Anweisung #8c8c8c Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"` (7 Fälle).
+  blasse Anweisung #8c8c8c Seite 15: mit 60 gefunden, mit 10 nicht). Gegenprobe `NUR_FALL="SEITENGRENZE:"` (7 Fälle), gefahren in einer Kopie (2026-12-10): **7 schlagen an · 0 blind · 0 tote Anker**. `alle.mjs` Rückgabe 0 (184 · 174 · 392 · 9 · 44).
 - Cache v54, alle `?v=112`. `pruefer-anhang.js` wird byte-1:1 in Sende-Prüfer u. a. kopiert — dort den Pin nachziehen.
