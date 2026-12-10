@@ -2598,18 +2598,45 @@ if (!browser) {
       }));
       await new Promise((ok) => setTimeout(ok, 300));
       ok(fehler.some((t) => /STUMM-Kanal-Probe/.test(t)), "STUMM: die Probe hört console.error aus einem Worker (sonst wäre „keine Fehlerzeile“ blind)");
+      /* (1) Unser Kern legt seinen Worker mit debug_file:/dev/null an — als
+         4. Argument von createWorker, also bevor das erste Bild gelesen wird. */
+      await stumm.addScriptTag({ url: "/vendor/tesseract/tesseract.min.js" });
+      await stumm.evaluate(() => {
+        const roh = Tesseract.createWorker;
+        window.__tessRoh = roh; window.__tessArgs = [];
+        Tesseract.createWorker = (...a) => { window.__tessArgs.push(a[3] || null); return roh(...a); };
+      });
       const vorher = fehler.length;
       const sr = await stumm.evaluate(async () => {
         const c = document.createElement("canvas"); c.width = 2; c.height = 36;
         const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, 2, 36);
         const png = await new Promise((ok) => c.toBlob((b) => b.arrayBuffer().then(ok), "image/png"));
+        window.__streifen = png;
         const r = await PrueferAnhang.pruefe("streifen.png", new Uint8Array(png));
-        return { u: r.bildUngeprueft, h: r.hinweise.filter((h) => /Text im Bild/.test(h)).slice(0, 2) };
+        return { args: window.__tessArgs, h: r.hinweise.filter((h) => /Text im Bild/.test(h)).slice(0, 1) };
       });
-      await new Promise((ok) => setTimeout(ok, 500));
-      const neu = fehler.slice(vorher);
-      ok(neu.length === 0 && sr.h.length > 0,
-         `STUMM: ein 2 × 36 px schmales Bild läuft durch die Texterkennung ohne console.error (${neu.length} Fehlerzeile(n)${neu.length ? ": " + neu.slice(0, 2).join(" / ") : ""}; ${sr.h.join(" | ")})`);
+      ok(sr.args.length === 1 && sr.args[0] && sr.args[0].debug_file === "/dev/null",
+         `STUMM: der Prüfkern legt seinen Tesseract-Worker mit debug_file:"/dev/null" an (4. Argument von createWorker: ${JSON.stringify(sr.args)})`);
+      await new Promise((ok) => setTimeout(ok, 300));
+      ok(fehler.length === vorher, `STUMM: … und ein 2 × 36 px schmales Bild läuft ohne console.error durch (${fehler.length - vorher} Fehlerzeile(n))`);
+      /* (2) Die Option wirkt: zwei rohe Worker lesen dasselbe 2 × 36-Bild als EINE
+         Zeile (PSM 7) — das zwingt Tesseract zu „Image too small to scale!!".
+         Ohne debug_file kommt das als console.error, mit nicht. */
+      const zeilen = async (konfig) => {
+        const n0 = fehler.length;
+        await stumm.evaluate(async (konfig) => {
+          const basis = location.origin + "/vendor/tesseract/";
+          const w = await window.__tessRoh("eng", 1, { workerPath: basis + "worker.min.js", corePath: basis, langPath: basis + "lang", gzip: false, cacheMethod: "none" }, konfig || undefined);
+          const b = new Blob([window.__streifen], { type: "image/png" });
+          await w.recognize(b, { tessedit_pageseg_mode: "7" }).catch(() => {});
+          await w.terminate();
+        }, konfig);
+        await new Promise((ok) => setTimeout(ok, 300));
+        return fehler.slice(n0);
+      };
+      const ohne = await zeilen(null), mit = await zeilen({ debug_file: "/dev/null" });
+      ok(ohne.length > 0 && mit.length === 0,
+         `STUMM: debug_file wirkt — ohne: ${ohne.length} Fehlerzeile(n)${ohne.length ? " („" + ohne[0].slice(0, 60) + "“)" : ""}, mit: ${mit.length}`);
       await stumm.close();
     }
   }
