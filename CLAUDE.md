@@ -805,3 +805,13 @@ Dieselbe Ursache in der Gegenrichtung: eine weiße senkrechte Anweisung, deren f
   bekam dafür die blasse Zeile, die Punkte neben der schrägen Anweisung und die 1,8-pt-Schrift.
 - Alter und neuer Kern an 18 vorhandenen PDFs (Beispiele, Vorlagen, Demo-Dokumente) verglichen: dieselben Befunde.
 - Cache v56, alle `?v=114`. ⚠ Am Tablet nicht gemessen, der echte Brief liegt nicht vor.
+
+## 🫥 Getarnte Anweisungen · weiches Trennzeichen (2026-12-22)
+
+Eine Wendung mit U+00AD im Wort kam an der KI-Liste vorbei. `pruefer-mail.js` (`ebne`) sucht die Wendungen jetzt
+zusätzlich in einer geebneten Fassung: unsichtbare Zeichen und Trennzeichen entfernt, `&shy;`/`&#8203;` aufgelöst,
+NFC; in einer zweiten gelten die Zeichen ohne Breite als Wortzwischenraum. **U+00AD allein bleibt kein Befund.**
+Geebnet wird nur für die Anweisungssuche, nicht für die Maschen (Zugangsdaten, Konto-Wechsel, Druck).
+⚠ Benannte Grenze: weiche Trennzeichen ANSTELLE der Leerzeichen werden nicht erkannt.
+`REGELSTAND` 3 · Cache v57, `?v=115`. Proben `smoke_anhang` „TARN:“ · Gegenprobe `NUR_FALL="TARN:"`.
+`pruefer-mail.js` und `pruefer-anhang.js` werden byte-1:1 in andere Apps kopiert — dort die Pins nachziehen.

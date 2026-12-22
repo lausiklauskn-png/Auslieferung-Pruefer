@@ -2294,6 +2294,18 @@ probe "die unsichtbaren Zeichen werden nicht mehr gesucht" \
       assets/pruefer-mail.js \
       's|var UNSICHTBAR = .*|var UNSICHTBAR = /[\\uE000]/;|'
 
+probe "TARN: vor der Anweisungssuche wird nicht mehr geebnet" \
+      assets/pruefer-mail.js \
+      's|\[ebne(text, false), ebne(text, true)\]|[]|'
+
+probe "TARN: Zeichen ohne Breite gelten nie als Zwischenraum" \
+      assets/pruefer-mail.js \
+      's|if (luecke) aus = aus.replace(TARN_LUECKE, " ");|;|'
+
+probe "TARN: &shy; wird nicht mehr aufgelöst" \
+      assets/pruefer-mail.js \
+      's|return TARN_NAMEN\[name.toLowerCase()\] \|\| ganz;|return ganz;|'
+
 probe "der Bankwechsel wird auch ohne gültige Kontonummer gemeldet" \
       assets/pruefer-mail.js \
       's|      if (ibanDa) {|      if (true) {|'
