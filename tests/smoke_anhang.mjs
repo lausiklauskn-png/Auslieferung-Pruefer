@@ -361,6 +361,19 @@ if (!fs.existsSync(join(PDFJS, "pdf.min.js")) || !fs.existsSync(PDFLIB)) {
   ok("Wort-Kästen: jedes Wort bekommt seinen Anteil der Breite (" + wk.map((k) => k.w + ":" + Math.round(k.x0) + "–" + Math.round(k.x1)).join(" ") + ")",
      wk.length === 3 && wk[0].w === "rechnung" && Math.round(wk[0].x0) === 120 && Math.round(wk[0].x1) === 280 && Math.round(wk[1].x0) === 300);
   ok("… und die Höhe der Schrift (" + Math.round(wk[0].y1 - wk[0].y0) + " px bei 10 pt und Maßstab 2)", Math.round(wk[0].y1 - wk[0].y0) === 20);
+  /* GEDREHT (2026-12-22): der Kasten kommt aus der ganzen Textmatrix, nicht aus x + Breite */
+  const senk = A.wortKaesten([{ str: "4400 731294", transform: [0, 5, -5, 0, 20, 300], width: 55 }], vp)[0];
+  ok("GEDREHT: ein um 90° gedrehtes Wort bekommt einen hohen, schmalen Kasten (" + [senk.x0, senk.x1, senk.y0, senk.y1].map(Math.round).join(" ") + ")",
+     Math.round(senk.x0) === 30 && Math.round(senk.x1) === 40 && Math.round(senk.y1) === 1084 && Math.round(senk.y0) === 1044);
+  ok("GEDREHT: … gemessen wird die Schrifthöhe quer zur Schreibrichtung (" + senk.dick + " px, " + senk.grad + "°)",
+     Math.round(senk.dick) === 10 && Math.abs(Math.abs(senk.grad) - 90) < 1);
+  const w45 = Math.SQRT1_2 * 10, sch = A.wortKaesten([{ str: "schräg", transform: [w45, w45, -w45, w45, 100, 300], width: 40 }], vp)[0];
+  ok("GEDREHT: ein schräges Wort trägt sein Parallelogramm (Tinte daneben zählt nicht)", !!sch.schraeg && !senk.schraeg);
+  const z = (w, u) => A.nurZiffern(w, u || w);
+  ok("GEDREHT: nurZiffern — eine kurze Vorgangsnummer ja; mit Buchstaben, daneben Buchstaben oder in Menge nein",
+     z(["4400", "7312945"]) === true && z(["4400", "abc"]) === false && z(["4400", "7312945"], ["4400", "7312945", "sende"]) === false &&
+     z(Array.from({ length: 9 }, (_, i) => String(1000 + i))) === false && z(["1".repeat(65), "4711"]) === false && z([]) === false);
+  ok("GEDREHT: der Regelstand ist benannt (Apps erneuern damit alte Prüfungen)", A.REGELSTAND === 2);
   ok("die Befundart ist in der Liste", A.BEFUNDE.includes("PDF-VERSTECKTER-TEXT"));
 }
 
