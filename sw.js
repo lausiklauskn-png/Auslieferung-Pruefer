@@ -14,7 +14,7 @@
  * CACHE-BUST: bei jeder Änderung an einer Datei aus CORE die CACHE_VERSION
  * erhöhen — und die ?v=-Angaben in der Seite mitziehen.
  */
-var CACHE_VERSION = "auslieferung-pruefer-v56";
+var CACHE_VERSION = "auslieferung-pruefer-v57";
 
 var CORE = [
   "./",
@@ -22,29 +22,29 @@ var CORE = [
   "auslieferungspruefer.html",
   "start.html",
   "handbuch.html",
-  "assets/start.css?v=114",
+  "assets/start.css?v=115",
   "impressum.html",
   "datenschutz.html",
   "manifest.json",
-  "assets/style.css?v=114",
+  "assets/style.css?v=115",
   "icons/marke-96.png",
-  "icons/favicon-32.png?v=114",
-  "icons/favicon-48.png?v=114",
-  "icons/apple-touch-icon.png?v=114",
-  "assets/thema.js?v=114",
-  "assets/sprache.js?v=114",
-  "assets/i18n-pruefer.js?v=114",
-  "assets/i18n-recht.js?v=114",
-  "assets/config/netz.js?v=114",
-  "assets/config/pruefer-netz.js?v=114",
-  "assets/pruefer.js?v=114",
-  "assets/pruefer-formate.js?v=114",
-  "assets/pruefer-anhang.js?v=114",
-  "assets/pruefer-browser.js?v=114",
-  "assets/pruefer-mail.js?v=114",
-  "assets/pruefer-ui.js?v=114",
-  "assets/installieren.js?v=114",
-  "assets/pruefer-sbkim-init.js?v=114",
+  "icons/favicon-32.png?v=115",
+  "icons/favicon-48.png?v=115",
+  "icons/apple-touch-icon.png?v=115",
+  "assets/thema.js?v=115",
+  "assets/sprache.js?v=115",
+  "assets/i18n-pruefer.js?v=115",
+  "assets/i18n-recht.js?v=115",
+  "assets/config/netz.js?v=115",
+  "assets/config/pruefer-netz.js?v=115",
+  "assets/pruefer.js?v=115",
+  "assets/pruefer-formate.js?v=115",
+  "assets/pruefer-anhang.js?v=115",
+  "assets/pruefer-browser.js?v=115",
+  "assets/pruefer-mail.js?v=115",
+  "assets/pruefer-ui.js?v=115",
+  "assets/installieren.js?v=115",
+  "assets/pruefer-sbkim-init.js?v=115",
   "icons/icon-192.png",
   "icons/icon-512.png"
 ];
