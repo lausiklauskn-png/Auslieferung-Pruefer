@@ -3952,7 +3952,7 @@ probe "VERSTECKT: die Textebene wird nicht mehr gegen das Seitenbild gelesen" \
       's|var mitText = seiten.filter(function (x) { return x.text; }).map|var mitText = [].filter(function (x) { return x.text; }).map|'
 probe "VERSTECKT: der Befund wird nicht mehr gemeldet" \
       assets/pruefer-anhang.js \
-      's|if (v.versteckt.length >= GEGEN_MIN_VERSTECKT)|if (false)|'
+      's|if (rest.length < GEGEN_MIN_VERSTECKT) return;|return;|'
 probe "VERSTECKT: die Tinten-Prüfung sieht überall Schrift" \
       assets/pruefer-anhang.js \
       's|return hi - lo >= GEGEN_TINTE;|return true;|'

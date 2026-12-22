@@ -782,3 +782,26 @@ Anlegen, also vor dem ersten Bild). Ergebnisse unverändert.
 - ⚠ Über `pruefe()` (Standard-Seitenaufteilung) löste hier kein Bild die Meldung aus, auch nicht 2 × 36 px oder Striche
   in der Textzeile. Deshalb misst (3) die Wirkung am rohen Worker, nicht über den Prüfkern.
 - Gegenrichtung in einer Kopie, Option entfernt: (1) wird rot, sonst alles grün. Cache v55, alle `?v=113`.
+
+## ↻ Gedrehter Text und reine Ziffern im Gegenlesen (2E, 2026-12-22)
+
+Befund aus einem Gerätetest (Workflow PDF Pro): ein digital erzeugter Behördenbrief meldete „Unsichtbarer Text im PDF“, 2–4 „Wörter“ je
+Seite, alles Ziffern einer Vorgangsnummer. Dieselbe Nummer stand **sichtbar** da: senkrecht und klein am Rand. Ursache:
+`wortKaesten` nahm jedes Textstück waagerecht an; bei gedrehtem Text lag der Kasten daneben auf leerem Papier → „keine Tinte“ → versteckt.
+Dieselbe Ursache in der Gegenrichtung: eine weiße senkrechte Anweisung, deren falscher Kasten auf sichtbarer Schrift lag, fiel durch.
+
+- **Kasten aus der vollen Textmatrix** (`stueckLage`: Schreibrichtung, Höhenrichtung, Seitendrehung). Bei schrägem Text zählen nur die Bildpunkte
+  im Parallelogramm (`schraeg`), „winzig“ wird quer zur Schrift gemessen (`dick`).
+- **Gedreht gegenlesen** (`gedrehtGegenlesen`): gilt ein gedrehtes Wort danach noch als versteckt, wird die Seite in dieser Drehung ein zweites Mal
+  gelesen (höchstens `GEDREHT_MAX` 3 Drehungen je Seite). Nur dann, also ohne Mehrzeit bei gewöhnlichen Seiten.
+- **Nur Ziffern = kein Befund** (`nurZiffern`): steht auf der Seite sonst NICHTS Unsichtbares (auch kein einzelner Buchstabe) und sind es höchstens
+  `ZIFFERN_GRUPPEN_MAX` 8 Gruppen und `ZIFFERN_MAX` 64 Ziffern, wird daraus ein ruhiger Satz in `hinweise`. Darüber bleibt es beim Befund
+  (es könnte ein Text in Zeichennummern sein). 8 und 64 sind gewählt, nicht an echten Dokumenten gemessen.
+- **`REGELSTAND`** (jetzt 2): erhöhen, wenn dieselbe Datei ein anderes Ergebnis bekommen kann. Apps, die Ergebnisse aufheben, erkennen daran ein altes.
+- ⚠ **Zwei Lücken, schon vorher da, waagerecht wie senkrecht, nicht behoben:** Text ganz außerhalb der Seite gibt pdf.js nicht heraus · versteckter Text,
+  der Zeichen für Zeichen gesetzt ist, wird nicht verglichen (Stücke unter 3 Zeichen).
+- Probe `tests/smoke_gedreht.mjs` (in `npm test`, 34 erfundene PDFs: RUHIG · ZIFFERN · SCHUTZ; mit dem Kern davor rot) · Einheiten in `smoke_anhang` („GEDREHT:“) ·
+  Gegenprobe `node tests/gegenprobe_gedreht.mjs` (11 Fälle, nur Wegwerf-Kopien, `NUR_ANKER=1`, `NUR_FALL`). Beim Bau rutschten vier Fälle durch; die Probe
+  bekam dafür die blasse Zeile, die Punkte neben der schrägen Anweisung und die 1,8-pt-Schrift.
+- Alter und neuer Kern an 18 vorhandenen PDFs (Beispiele, Vorlagen, Demo-Dokumente) verglichen: dieselben Befunde.
+- Cache v56, alle `?v=114`. ⚠ Am Tablet nicht gemessen, der echte Brief liegt nicht vor.
