@@ -3790,7 +3790,7 @@ probe "ANHANG: eine neue Kennung verliert ihren Klartext-Satz" \
 
 probe "ANHANG: Daten hinter einem PNG werden nicht mehr gesucht" \
       assets/pruefer-anhang.js \
-      's|else if (art === "png") anhaengsel(b, pngPruefen(b, melde), melde);|else if (art === "png") pngPruefen(b, melde);|'
+      's|else if (art === "png") anhaengsel(b, pngPruefen(b, melde, metatexte), melde);|else if (art === "png") pngPruefen(b, melde, metatexte);|'
 
 probe "ANHANG: die Endung wird nicht mehr gegen den Dateikopf gehalten" \
       assets/pruefer-anhang.js \
@@ -3853,7 +3853,7 @@ probe "SPRUNG: ein zweiter Tipp bleibt auf derselben Karte" \
 
 probe "SPRUNG: eine N×-Zahl führt auf eine Karte fremder Art" \
       assets/pruefer-ui.js \
-      's|      summe.appendChild(sprung("pr-zahl", kartenJe\[k\].length + "× " + etikett, kartenJe\[k\]));|      summe.appendChild(sprung("pr-zahl", kartenJe[k].length + "× " + etikett, kartenJe[k].map(function (x) { return (x + 1) % gruppen.length; })));|'
+      's|      summe.appendChild(sprung("pr-zahl", n + "× " + etikett, kartenJe\[k\]));|      summe.appendChild(sprung("pr-zahl", n + "× " + etikett, kartenJe[k].map(function (x) { return (x + 1) % gruppen.length; })));|'
 
 # ══ PDFTEXT: Stufe 2 D, der Seitentext eines PDFs (2026-09-29) ══
 probe "PDFTEXT: pdf.js läuft wieder MIT eval (CVE-2024-4367)" \
@@ -3867,10 +3867,10 @@ probe "PDFTEXT: der Fund nennt seine Seite nicht mehr" \
       's| (Seite " + x.seite + ", Zeile | (Zeile |'
 probe "PDFTEXT: Seiten ohne Textebene werden verschwiegen" \
       assets/pruefer-anhang.js \
-      's|if (leer.length) hinweise.push(|if (false) hinweise.push(|'
+      's|hinweise.push(leer.length + " Seite(n) ohne Textebene (|void (leer.length + " Seite(n) ohne Textebene (|'
 probe "PDFTEXT: über der Seiten-Grenze wird still abgeschnitten" \
       assets/pruefer-anhang.js \
-      's|if (r.alle > r.seiten.length) hinweise.push(|if (false) hinweise.push(|'
+      's|if (r.alle > r.seiten.length) { stand.nichtGanz = true; hinweise.push(|if (false) { hinweise.push(|'
 probe "PDFTEXT: ein nicht lesbares PDF heißt nicht mehr ungeprüft" \
       assets/pruefer-anhang.js \
       's|var grund = /password/|return null; var grund = /password/|'
@@ -3921,13 +3921,13 @@ probe "OCR: eine Anweisung im Bild wird nicht mehr gemeldet" \
       's|melde("BILD-KI-ANWEISUNG", st.satz|void ("BILD-KI-ANWEISUNG", st.satz|'
 probe "OCR: nichts gelesen heisst wieder sauber statt ungeprüft" \
       assets/pruefer-anhang.js \
-      's|      if (!r.zeilen.length) {$|      if (!r.zeilen.length) { return null;|'
+      's|if (!r.zeilen.length \&\& !blass.length) {$|if (false) {|'
 probe "OCR: unsichere Zeilen zählen wieder mit" \
       assets/pruefer-anhang.js \
       's|if (!(li.confidence >= OCR_SICHER)) { unsicher++; return; }|if (false) { unsicher++; return; }|'
 probe "OCR: gescannte PDF-Seiten werden nicht mehr gelesen" \
       assets/pruefer-anhang.js \
-      's|return scanSeitenLesen(r.doc, leer, melde, hinweise, stand).then|return Promise.resolve({ seiten: [] }).then|'
+      's|leer.length ? scanSeitenLesen(r.doc, leer, melde, hinweise, stand, o).then|false ? scanSeitenLesen(r.doc, leer, melde, hinweise, stand, o).then|'
 probe "OCR: die Anzeige sagt wieder kein Befund statt ungeprüft" \
       assets/pruefer-ui.js \
       's|var ungeprueft = !treffer.length .. !opt.erwartet .. !!opt.ungeprueft;|var ungeprueft = false;|'
@@ -3982,7 +3982,7 @@ probe "VERSTECKT: eine hängende Texterkennung wird verschwiegen" \
       's|hinweise.push("Textebene NICHT gegengelesen auf Seite "|void ("Textebene NICHT gegengelesen auf Seite "|'
 probe "VERSTECKT: der PDF-Eingang lässt den Befund wieder weg" \
       assets/pruefer-ui.js \
-      's# .. b.kennung === "PDF-VERSTECKTER-TEXT"; })#; })#'
+      's# || b.kennung === "PDF-VERSTECKTER-TEXT" ||# ||#'
 
 # ══ SEITENGRENZE: pruefe(name, bytes, opt) (2026-12-10) ══
 probe "SEITENGRENZE: die Option wird ignoriert (immer 10 Seiten)" \
@@ -4028,7 +4028,7 @@ probe "HTMLANH: der Quelltext statt des sichtbaren Textes geht weiter (Linkziele
       's|return entitaeten(sichtbar)|return t; entitaeten(sichtbar)|'
 probe "HTMLANH: fehlt pruefer.js, steht oben wieder „Text im Bild ungeprüft“" \
       assets/pruefer-ui.js \
-      's|ungeprueftSatz: r.art === "html" ? "HTML-Seite ungeprüft" : "",|ungeprueftSatz: "",|'
+      's|(r.art === "html" ? "HTML-Seite ungeprüft" : "")|""|'
 # START (2026-10-01): die Startseite „Was die App kann"
 probe "START: index.html springt wieder direkt in den Prüfer" index.html \
   's|localStorage.getItem("auslieferungspruefer_start_v1") !== "1"|false|'
