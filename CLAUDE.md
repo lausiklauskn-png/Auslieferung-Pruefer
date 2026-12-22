@@ -815,3 +815,11 @@ Geebnet wird nur für die Anweisungssuche, nicht für die Maschen (Zugangsdaten,
 ⚠ Benannte Grenze: weiche Trennzeichen ANSTELLE der Leerzeichen werden nicht erkannt.
 `REGELSTAND` 3 · Cache v57, `?v=115`. Proben `smoke_anhang` „TARN:“ · Gegenprobe `NUR_FALL="TARN:"`.
 `pruefer-mail.js` und `pruefer-anhang.js` werden byte-1:1 in andere Apps kopiert — dort die Pins nachziehen.
+
+## Gegenprobe: neun Prüfer-Fälle prüfen wieder etwas (2026-12-22)
+
+Der volle Lauf von `tests/gegenprobe.sh` nach #69 zeigte neun Prüfer-Fälle, die nichts mehr maßen: acht Anker tot oder auf die falsche Zeile gerichtet, einer ohne Probe.
+Der Prüfer selbst ist unverändert, ein Fehler darin zeigte sich nicht.
+- Anker nachgezogen: PNG-Anhängsel, SPRUNG (N×-Zahl), Seiten ohne Textebene, Seiten-Grenze, nichts gelesen, gescannte Seiten, PDF-Eingang, HTML ohne `pruefer.js`.
+- Neue Zeile in `smoke_pruefer`: jede Sorte aus `BEFUNDE` und jedes `melde("…")` im Prüfkern hat einen Klartext-Satz in `pruefer-ui.js`. Vorher fiel nur auf, was eine Testdatei auslöst.
+- Weiter offen: 34 Fälle zur früheren Marktplatz-Startseite (5 blind, 29 tote Anker), hier nicht angefasst.

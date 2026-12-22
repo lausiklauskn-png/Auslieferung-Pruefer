@@ -1930,6 +1930,15 @@ if (!browser) {
     return !k || (m && k.textContent.trim() === m.textContent.trim());
   }).length);
   ok(ohneSatz === 0, `jede Datei-Fundkarte führt mit einem Klartext-Satz, nicht mit der Kennung (${ohneSatz} ohne)`);
+  /* Oben stehen nur die Sorten, die diese Testdateien auslösen. Eine neue Sorte ohne Satz fiele dort nicht auf — deshalb
+     zusätzlich am Quelltext: jede Sorte, die der Prüfkern melden kann, hat ihren Eintrag in der Oberfläche. */
+  {
+    const kern = fs.readFileSync(path.join(WURZEL, "assets/pruefer-anhang.js"), "utf-8"), flaeche = fs.readFileSync(path.join(WURZEL, "assets/pruefer-ui.js"), "utf-8");
+    const liste = [...((/var BEFUNDE = \[([\s\S]*?)\];/.exec(kern) || [])[1] || "").matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+    const sorten = [...new Set(liste.concat([...kern.matchAll(/melde\(\s*"([A-Z0-9-]+)"/g)].map((x) => x[1])))];
+    const fehlen = sorten.filter((k) => !flaeche.includes('"' + k + '": {'));
+    ok(sorten.length >= 21 && !fehlen.length, `jede Sorte, die der Prüfkern melden kann, hat einen Klartext-Satz (${sorten.length} Sorten, ohne: ${fehlen.join(", ") || "keine"})`);
+  }
 
   /* ⚠ EIN SPÄT FERTIGER ANHANG DARF KEIN NEUERES ERGEBNIS ÜBERSCHREIBEN. Die
      Mail wird geprüft und IM SELBEN AUGENBLICK der Reiter gewechselt — der
